@@ -5,7 +5,7 @@ import AlertList from './components/AlertList/AlertList';
 import { useGeoLocation } from './hooks/useGeoLocation';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Map as MapIcon, List, PlusCircle, X, User as UserIcon, Settings } from 'lucide-react';
+import { AlertTriangle, Map as MapIcon, List, PlusCircle, X, User as UserIcon, Settings, Navigation, LogIn } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
 import RegisterForm from './components/Auth/RegisterForm';
 import UserMenu from './components/UserMenu/UserMenu';
@@ -17,7 +17,21 @@ function App() {
   const [showReportModal, setShowReportModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState('register');
   const [displayError, setDisplayError] = useState(null);
+  const [mapCenter, setMapCenter] = useState(null);
+
+  useEffect(() => {
+    if (position && !mapCenter) {
+      setMapCenter([position.lat, position.lng]);
+    }
+  }, [position, mapCenter]);
+
+  const handleRecenter = () => {
+    if (position) {
+      setMapCenter([position.lat, position.lng]);
+    }
+  };
 
   useEffect(() => {
     if (error) {
@@ -33,6 +47,7 @@ function App() {
     if (isAuthenticated) {
       setShowReportModal(true);
     } else {
+      setAuthModalMode('register');
       setShowRegisterModal(true);
     }
   };
@@ -42,7 +57,12 @@ function App() {
       {/* Background Map */}
       <div className="main-map-container">
         {position ? (
-          <MapView center={[position.lat, position.lng]} />
+          <>
+            <MapView center={mapCenter || [position.lat, position.lng]} userLocation={[position.lat, position.lng]} />
+            <button className="recenter-btn glass" onClick={handleRecenter}>
+              <Navigation size={20} />
+            </button>
+          </>
         ) : (
           <div className="loading-screen">
             <motion.div 
@@ -69,12 +89,21 @@ function App() {
                 <span>Hola, {user?.name.split(' ')[0]}</span>
               </div>
             ) : (
-              <>
-                <div className="pulse-dot" />
-                En Vivo: Tu Sector
-              </>
+              <div className="guest-info" onClick={() => {
+                setAuthModalMode('login');
+                setShowRegisterModal(true);
+              }} style={{ cursor: 'pointer' }}>
+                <LogIn size={14} />
+                <span>Iniciar Sesión</span>
+              </div>
             )}
           </div>
+          {!isAuthenticated && (
+            <div className="status-badge live-badge hide-mobile">
+              <div className="pulse-dot" />
+              En Vivo: Tu Sector
+            </div>
+          )}
           {isAuthenticated && (
             <button className="menu-trigger glass" onClick={() => setShowUserMenu(true)}>
               <Settings size={20} />
@@ -126,11 +155,16 @@ function App() {
               <button className="modal-close" onClick={() => setShowRegisterModal(false)}>
                 <X />
               </button>
-              <RegisterForm onRegister={(data) => {
-                login(data);
-                setShowRegisterModal(false);
-                setShowReportModal(true);
-              }} />
+              <RegisterForm 
+                initialMode={authModalMode}
+                onRegister={(data) => {
+                  login(data);
+                  setShowRegisterModal(false);
+                  if (authModalMode === 'register') {
+                    setShowReportModal(true);
+                  }
+                }} 
+              />
             </motion.div>
           </motion.div>
         )}

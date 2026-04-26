@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchAlerts, createAlert, verifyAlertApi } from '../services/api';
+import { fetchAlerts, createAlert, verifyAlertApi, resolveAlertApi } from '../services/api';
 import { Alert } from '../types/alert';
 
 export function useAlerts() {
@@ -14,13 +14,12 @@ export function useAlerts() {
     });
   }, []);
 
-  const reportAlert = async (alert: Omit<Alert, 'id' | 'createdAt' | 'verifications'>) => {
+  const reportAlert = async (alert: Omit<Alert, 'id' | 'createdAt' | 'verifications' | 'resolvedCount' | 'status'>) => {
     const newAlert = await createAlert(alert);
     setAlerts(prev => [...prev, newAlert]);
   };
 
   const verifyAlert = async (id: string) => {
-    // Check if already verified in this session to prevent spam
     const alert = alerts.find(a => a.id === id);
     if (alert?.isVerifiedByUser) return;
 
@@ -32,5 +31,24 @@ export function useAlerts() {
     ));
   };
 
-  return { alerts, loading, reportAlert, verifyAlert };
+  const resolveAlert = async (id: string) => {
+    const alert = alerts.find(a => a.id === id);
+    if (alert?.isResolvedByUser) return;
+
+    await resolveAlertApi(id);
+    setAlerts(prev => prev.map(a => {
+      if (a.id === id) {
+        const newCount = a.resolvedCount + 1;
+        return { 
+          ...a, 
+          resolvedCount: newCount, 
+          isResolvedByUser: true,
+          status: newCount >= 3 ? 'resolved' : a.status
+        };
+      }
+      return a;
+    }));
+  };
+
+  return { alerts, loading, reportAlert, verifyAlert, resolveAlert };
 }

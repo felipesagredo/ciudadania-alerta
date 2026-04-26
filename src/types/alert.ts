@@ -8,8 +8,11 @@ export interface Alert {
   lng: number;
   createdAt: string;
   reporter: string;
-  verifications: number; // Number of people who confirmed this
-  isVerifiedByUser?: boolean; // Local state for the current session
+  verifications: number; 
+  isVerifiedByUser?: boolean;
+  resolvedCount: number; // Number of people who say this is resolved
+  isResolvedByUser?: boolean;
+  status: 'active' | 'resolved';
   media?: {
     type: 'image' | 'video' | 'audio';
     url: string;

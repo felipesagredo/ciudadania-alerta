@@ -3,7 +3,7 @@ import { useGeoLocation } from '../../hooks/useGeoLocation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Volume2, Trash2, AlertTriangle, ShieldAlert, Clock, 
-  MapPin, Camera, Video, Mic, ChevronRight, Filter, ThumbsUp 
+  MapPin, Camera, Video, Mic, ChevronRight, Filter, ThumbsUp, CheckCircle 
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -36,7 +36,7 @@ const getDistance = (lat1, lon1, lat2, lon2) => {
 };
 
 export default function AlertList() {
-  const { alerts, loading, verifyAlert } = useAlerts();
+  const { alerts, loading, verifyAlert, resolveAlert } = useAlerts();
   const { position } = useGeoLocation();
   const [filter, setFilter] = useState('all');
 
@@ -87,9 +87,15 @@ export default function AlertList() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ delay: index * 0.05 }}
-                className="alert-card-premium glass"
+                className={`alert-card-premium glass ${alert.status === 'resolved' ? 'is-resolved' : ''}`}
               >
-                <div className="card-accent-bar" style={{ backgroundColor: colorMap[alert.type] }} />
+                {alert.status === 'resolved' && (
+                  <div className="resolved-banner">
+                    <CheckCircle size={12} />
+                    <span>RESUELTO</span>
+                  </div>
+                )}
+                <div className="card-accent-bar" style={{ backgroundColor: alert.status === 'resolved' ? 'var(--success)' : colorMap[alert.type] }} />
                 
                 <div className="card-main">
                   <div className="card-left">
@@ -138,10 +144,22 @@ export default function AlertList() {
                             e.stopPropagation();
                             verifyAlert(alert.id);
                           }}
-                          disabled={alert.isVerifiedByUser}
+                          disabled={alert.isVerifiedByUser || alert.status === 'resolved'}
                         >
                           <ThumbsUp size={14} />
                           <span>{alert.verifications || 0}</span>
+                        </button>
+
+                        <button 
+                          className={`resolve-btn ${alert.isResolvedByUser ? 'resolved' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            resolveAlert(alert.id);
+                          }}
+                          disabled={alert.isResolvedByUser}
+                        >
+                          <CheckCircle size={14} />
+                          <span>{alert.resolvedCount || 0}</span>
                         </button>
                       </div>
                     </div>
@@ -362,6 +380,58 @@ export default function AlertList() {
           border-color: var(--success);
           color: white;
           cursor: default;
+        }
+
+        .resolve-btn {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid var(--border);
+          color: var(--text-muted);
+          padding: 4px 10px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          transition: all 0.2s;
+          font-weight: 700;
+          font-size: 0.75rem;
+        }
+        .resolve-btn:hover {
+          background: rgba(16, 185, 129, 0.1);
+          border-color: var(--success);
+          color: var(--success);
+        }
+        .resolve-btn.resolved {
+          background: var(--success);
+          border-color: var(--success);
+          color: white;
+          cursor: default;
+        }
+
+        .is-resolved {
+          opacity: 0.7;
+          filter: grayscale(0.5);
+        }
+        .is-resolved:hover {
+          opacity: 0.9;
+          filter: grayscale(0);
+        }
+
+        .resolved-banner {
+          position: absolute;
+          top: 0;
+          right: 40px;
+          background: var(--success);
+          color: white;
+          padding: 2px 10px;
+          font-size: 0.6rem;
+          font-weight: 900;
+          border-radius: 0 0 10px 10px;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          z-index: 5;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.2);
         }
 
         .media-count {

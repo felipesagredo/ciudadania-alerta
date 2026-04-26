@@ -144,6 +144,31 @@
   animation: pulse-dot 2s infinite;
 }
 
+.guest-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 700;
+  transition: all 0.2s;
+}
+
+.guest-info:hover {
+  opacity: 0.8;
+  transform: scale(1.05);
+}
+
+.live-badge {
+  background: rgba(16, 185, 129, 0.1) !important;
+  color: var(--success) !important;
+}
+
+@media (max-width: 768px) {
+  .hide-mobile {
+    display: none !important;
+  }
+}
+
 @keyframes pulse-dot {
   0% { box-shadow: 0 0 0 0px rgba(16, 185, 129, 0.7); }
   70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
@@ -264,7 +289,36 @@
   background: var(--primary-hover);
 }
 
-/* Modal */
+.recenter-btn {
+  position: absolute;
+  top: 100px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.recenter-btn:hover {
+  transform: scale(1.1);
+  background: var(--primary);
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .recenter-btn {
+    top: auto;
+    bottom: 120px;
+    right: 20px;
+  }
+}
 .modal-overlay {
   position: fixed;
   top: 0;

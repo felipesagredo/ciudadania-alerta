@@ -32,10 +32,23 @@ const getIcon = (type) => {
   });
 };
 
+// Special Icon for User Location
+const userIcon = L.divIcon({
+  className: 'user-div-icon',
+  html: `
+    <div class="user-marker-wrapper">
+      <div class="user-marker-pulse"></div>
+      <div class="user-marker-dot"></div>
+    </div>
+  `,
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
+});
+
 function ChangeView({ center }) {
   const map = useMap();
   useEffect(() => {
-    map.flyTo(center, 14, { duration: 2 });
+    map.flyTo(center, 14, { duration: 1.5 });
   }, [center, map]);
   return null;
 }
@@ -44,7 +57,6 @@ function HeatLayer({ points }) {
   const map = useMap();
 
   useEffect(() => {
-    // Reference the global L which has the heatLayer plugin from the script tag
     const leafletGlobal = window.L;
     if (!leafletGlobal || !leafletGlobal.heatLayer) return;
     
@@ -69,15 +81,14 @@ const MAP_TILES = {
   satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 };
 
-export default function MapView({ center }) {
+export default function MapView({ center, userLocation }) {
   const { alerts } = useAlerts();
   const { mapStyle, showHeatmap } = useSettings();
 
-  // Prepare points for heatmap [lat, lng, intensity]
   const heatPoints = alerts.map(a => [
     a.lat, 
     a.lng, 
-    (a.verifications || 0) + 1 // Intensity based on verifications
+    (a.verifications || 0) + 1
   ]);
 
   return (
@@ -95,6 +106,18 @@ export default function MapView({ center }) {
       
       {showHeatmap && <HeatLayer points={heatPoints} />}
       
+      {/* User Location Marker */}
+      {userLocation && (
+        <Marker position={userLocation} icon={userIcon} zIndexOffset={1000}>
+          <Popup className="glass-popup">
+            <div className="popup-content" style={{ textAlign: 'center' }}>
+              <p style={{ margin: 0, fontWeight: 700 }}>Estás aquí</p>
+              <small style={{ color: 'var(--text-muted)' }}>Ubicación actual</small>
+            </div>
+          </Popup>
+        </Marker>
+      )}
+
       {!showHeatmap && alerts.map(alert => (
         <Marker 
           key={alert.id} 
@@ -133,6 +156,22 @@ export default function MapView({ center }) {
         .popup-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
         .popup-media-hint { font-size: 10px; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
         
+        .user-marker-wrapper { position: relative; width: 30px; height: 30px; }
+        .user-marker-dot { 
+          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          width: 12px; height: 12px; background: #3b82f6; border: 2px solid white; border-radius: 50%; z-index: 2;
+        }
+        .user-marker-pulse {
+          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          width: 30px; height: 30px; background: rgba(59, 130, 246, 0.4); border-radius: 50%; z-index: 1;
+          animation: user-pulse 2s infinite;
+        }
+        
+        @keyframes user-pulse {
+          0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.8; }
+          100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+        }
+
         @keyframes marker-pulse {
           0% { transform: scale(1); box-shadow: 0 0 0 0px currentColor; }
           70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(255,255,255,0); }
